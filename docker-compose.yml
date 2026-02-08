@@ -1,0 +1,32 @@
+services:
+  db:
+    container_name: tarea6_db
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql
+      - ./db/reports_vw.sql:/docker-entrypoint-initdb.d/03_views.sql
+      - ./db/indexes.sql:/docker-entrypoint-initdb.d/04_indexes.sql
+      - ./db/roles.sql:/docker-entrypoint-initdb.d/05_roles.sql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    container_name: tarea6_app
+    build:
+      context: .
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
